@@ -4,10 +4,14 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Component;
 
 import nicolas.project.entities.User;
 import nicolas.project.repositories.UserRepository;
+import nicolas.project.services.exceptions.DatabaseException;
+import nicolas.project.services.exceptions.ResourceNotFoundException;
 
 @Component // <- Anotação que registra a classe como um componente do Spring, liberando a injetaçao com o AutoWired.
 public class UserService {
@@ -21,7 +25,7 @@ public class UserService {
 
 	public User findById(Long id) {
 		Optional<User> obj = repository.findById(id);
-		return obj.get(); // Função GET do Optional ira retornar o User que estiver no Objeto do tipo Opcional.
+		return obj.orElseThrow(() -> new ResourceNotFoundException(id));
 	}
 	
 	public User insertUser(User obj) {
@@ -29,7 +33,13 @@ public class UserService {
 	}
 	
 	public void deleteUser(Long id) {
-		repository.deleteById(id);
+		try {
+			repository.deleteById(id);
+		} catch (EmptyResultDataAccessException error) {
+			throw new ResourceNotFoundException(error.getMessage());
+		} catch (DataIntegrityViolationException error) {
+			throw new DatabaseException(error.getMessage());
+		}
 	}
 	
 	public User updateUser(Long id, User obj) {
